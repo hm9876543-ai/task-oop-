@@ -1,0 +1,151 @@
+using System;
+
+class BankAccount
+{
+    // Fields
+    public const string BankCode = "BNK001";   // constant value
+    public readonly DateTime CreatedDate;      // readonly field
+
+    private int _accountNumber;
+    private string _fullName;
+    private string _nationalID;
+    private string _phoneNumber;
+    private string _address;
+    private decimal _balance;
+
+    // Properties with validation
+    public string FullName
+    {
+        get { return _fullName; }
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                throw new ArgumentException("Full name cannot be empty");
+            _fullName = value;
+        }
+    }
+
+    public string NationalID
+    {
+        get { return _nationalID; }
+        set
+        {
+            if (!IsValidNationalID(value))
+                throw new ArgumentException("National ID must be exactly 14 digits");
+            _nationalID = value;
+        }
+    }
+
+    public string PhoneNumber
+    {
+        get { return _phoneNumber; }
+        set
+        {
+            if (!IsValidPhoneNumber(value))
+                throw new ArgumentException("Phone number must start with 01 and be 11 digits");
+            _phoneNumber = value;
+        }
+    }
+
+    public decimal Balance
+    {
+        get { return _balance; }
+        set
+        {
+            if (value < 0)
+                throw new ArgumentException("Balance cannot be negative");
+            _balance = value;
+        }
+    }
+
+    public string Address
+    {
+        get { return _address; }
+        set { _address = value; } // optional
+    }
+
+    // Constructors
+
+    // Default constructor
+    public BankAccount()
+    {
+        CreatedDate = DateTime.Now;
+        _accountNumber = 0;
+        _fullName = "Unknown";
+        _nationalID = "00000000000000";
+        _phoneNumber = "01000000000";
+        _address = "Not Provided";
+        _balance = 0;
+    }
+
+    // Parameterized constructor
+    public BankAccount(string fullName, string nationalID, string phoneNumber, string address, decimal balance)
+    {
+        CreatedDate = DateTime.Now;
+        FullName = fullName;
+        NationalID = nationalID;
+        PhoneNumber = phoneNumber;
+        Address = address;
+        Balance = balance;
+    }
+
+    // Overloaded constructor (balance = 0)
+    public BankAccount(string fullName, string nationalID, string phoneNumber, string address)
+    {
+        CreatedDate = DateTime.Now;
+        FullName = fullName;
+        NationalID = nationalID;
+        PhoneNumber = phoneNumber;
+        Address = address;
+        Balance = 0;
+    }
+
+    // Methods
+    public void ShowAccountDetails()
+    {
+        Console.WriteLine("Bank Code: " + BankCode);
+        Console.WriteLine("Full Name: " + FullName);
+        Console.WriteLine("National ID: " + NationalID);
+        Console.WriteLine("Phone Number: " + PhoneNumber);
+        Console.WriteLine("Address: " + Address);
+        Console.WriteLine("Balance: " + Balance);
+        Console.WriteLine("Created Date: " + CreatedDate);
+        Console.WriteLine("-----------------------------");
+    }
+
+    public bool IsValidNationalID(string nationalID)
+    {
+        return nationalID.Length == 14 && long.TryParse(nationalID, out _);
+    }
+
+    public bool IsValidPhoneNumber(string phone)
+    {
+        return phone.StartsWith("01") && phone.Length == 11;
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        // Create objects using different constructors
+        BankAccount acc1 = new BankAccount(
+            "Basel Mohamed",
+            "12345678901234",
+            "01012345678",
+            "Cairo",
+            5000
+        );
+
+        BankAccount acc2 = new BankAccount(
+            "Ahmed Ali",
+            "11112222333344",
+            "01198765432",
+            "Giza"
+        );
+
+        // Show details
+        acc1.ShowAccountDetails();
+        acc2.ShowAccountDetails();
+    }
+}

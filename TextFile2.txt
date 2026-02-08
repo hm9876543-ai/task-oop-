@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+
+// Base Class
+class BankAccount
+{
+    public const string BankCode = "BNK001";
+    public readonly DateTime CreatedDate;
+
+    protected string FullName;
+    protected string PhoneNumber;
+    protected decimal Balance;
+
+    public BankAccount()
+    {
+        CreatedDate = DateTime.Now;
+        FullName = "Unknown";
+        PhoneNumber = "01000000000";
+        Balance = 0;
+    }
+
+    public BankAccount(string fullName, string phone, decimal balance)
+    {
+        CreatedDate = DateTime.Now;
+        FullName = fullName;
+        PhoneNumber = phone;
+        Balance = balance;
+    }
+
+    // Virtual Method (Polymorphism)
+    public virtual void ShowAccountDetails()
+    {
+        Console.WriteLine("Bank Code: " + BankCode);
+        Console.WriteLine("Name: " + FullName);
+        Console.WriteLine("Phone: " + PhoneNumber);
+        Console.WriteLine("Balance: " + Balance);
+        Console.WriteLine("Created Date: " + CreatedDate);
+    }
+
+    // Virtual method for polymorphism
+    public virtual decimal CalculateInterest()
+    {
+        return 0;
+    }
+}
+
+// Derived Class: SavingAccount
+class SavingAccount : BankAccount
+{
+    public decimal InterestRate;
+
+    public SavingAccount(string fullName, string phone, decimal balance, decimal interestRate)
+        : base(fullName, phone, balance)
+    {
+        InterestRate = interestRate;
+    }
+
+    // Override method
+    public override void ShowAccountDetails()
+    {
+        base.ShowAccountDetails();
+        Console.WriteLine("Interest Rate: " + InterestRate + "%");
+        Console.WriteLine("Interest Amount: " + CalculateInterest());
+        Console.WriteLine("-----------------------------");
+    }
+
+    public override decimal CalculateInterest()
+    {
+        return Balance * InterestRate / 100;
+    }
+}
+
+// Derived Class: CurrentAccount
+class CurrentAccount : BankAccount
+{
+    public decimal OverdraftLimit;
+
+    public CurrentAccount(string fullName, string phone, decimal balance, decimal overdraftLimit)
+        : base(fullName, phone, balance)
+    {
+        OverdraftLimit = overdraftLimit;
+    }
+
+    // Override method
+    public override void ShowAccountDetails()
+    {
+        base.ShowAccountDetails();
+        Console.WriteLine("Overdraft Limit: " + OverdraftLimit);
+        Console.WriteLine("Interest Amount: " + CalculateInterest());
+        Console.WriteLine("-----------------------------");
+    }
+
+    public override decimal CalculateInterest()
+    {
+        return 0; // Current accounts usually have no interest
+    }
+}
+
+// Main Class
+class Program
+{
+    static void Main()
+    {
+        SavingAccount savingAcc = new SavingAccount(
+            "Basel Mohamed",
+            "01012345678",
+            10000,
+            5
+        );
+
+        CurrentAccount currentAcc = new CurrentAccount(
+            "Ahmed Ali",
+            "01198765432",
+            5000,
+            3000
+        );
+
+        // Polymorphism with List<BankAccount>
+        List<BankAccount> accounts = new List<BankAccount>();
+        accounts.Add(savingAcc);
+        accounts.Add(currentAcc);
+
+        foreach (BankAccount acc in accounts)
+        {
+            acc.ShowAccountDetails();
+            Console.WriteLine("Calculated Interest: " + acc.CalculateInterest());
+            Console.WriteLine("=================================");
+        }
+    }
+}

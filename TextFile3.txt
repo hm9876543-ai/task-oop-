@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+#region Transaction
+class Transaction
+{
+    public DateTime Date { get; set; }
+    public string Type { get; set; }
+    public decimal Amount { get; set; }
+    public string Description { get; set; }
+
+    public Transaction(string type, decimal amount, string description)
+    {
+        Date = DateTime.Now;
+        Type = type;
+        Amount = amount;
+        Description = description;
+    }
+}
+#endregion
+
+#region BankAccount
+abstract class BankAccount
+{
+    private static int accountCounter = 1000;
+
+    public int AccountNumber { get; }
+    public decimal Balance { get; protected set; }
+    public DateTime DateOpened { get; }
+
+    protected List<Transaction> Transactions = new List<Transaction>();
+
+    public BankAccount(decimal balance)
+    {
+        AccountNumber = ++accountCounter;
+        Balance = balance;
+        DateOpened = DateTime.Now;
+    }
+
+    public void Deposit(decimal amount)
+    {
+        Balance += amount;
+        Transactions.Add(new Transaction("Deposit", amount, "Money deposited"));
+    }
+
+    public virtual bool Withdraw(decimal amount)
+    {
+        if (amount > Balance) return false;
+
+        Balance -= amount;
+        Transactions.Add(new Transaction("Withdraw", amount, "Money withdrawn"));
+        return true;
+    }
+
+    public void Transfer(BankAccount target, decimal amount)
+    {
+        if (Withdraw(amount))
+        {
+            target.Deposit(amount);
+            Transactions.Add(new Transaction("Transfer", amount, $"To Account {target.AccountNumber}"));
+        }
+    }
+
+    public void ShowTransactions()
+    {
+        foreach (var t in Transactions)
+            Console.WriteLine($"{t.Date} | {t.Type} | {t.Amount} | {t.Description}");
+    }
+
+    public abstract decimal CalculateMonthlyInterest();
+
+    public virtual void ShowAccountDetails()
+    {
+        Console.WriteLine($"Account Number: {AccountNumber}");
+        Console.WriteLine($"Balance: {Balance}");
+        Console.WriteLine($"Date Opened: {DateOpened}");
+    }
+}
+#endregion
+
+#region SavingsAccount
+class SavingsAccount : BankAccount
+{
+    public decimal InterestRate { get; set; }
+
+    public SavingsAccount(decimal balance, decimal rate)
+        : base(balance)
+    {
+        InterestRate = rate;
+    }
+
+    public override decimal CalculateMonthlyInterest()
+    {
+        return Balance * InterestRate / 100;
+    }
+
+    public override void ShowAccountDetails()
+    {
+        base.ShowAccountDetails();
+        Console.WriteLine($"Interest Rate: {InterestRate}%");
+        Console.WriteLine($"Monthly Interest: {CalculateMonthlyInterest()}");
+    }
+}
+#endregion
+
+#region CurrentAccount
+class CurrentAccount : BankAccount
+{
+    public decimal OverdraftLimit { get; set; }
+
+    public CurrentAccount(decimal balance, decimal overdraft)
+        : base(balance)
+    {
+        OverdraftLimit = overdraft;
+    }
+
+    public override bool Withdraw(decimal amount)
+    {
+        if (amount > Balance + OverdraftLimit) return false;
+
+        Balance -= amount;
+        Transactions.Add(new Transaction("Withdraw", amount, "Withdraw with overdraft"));
+        return true;
+    }
+
+    public override decimal CalculateMonthlyInterest()
+    {
+        return 0;
+    }
+
+    public override void ShowAccountDetails()
+    {
+        base.ShowAccountDetails();
+        Console.WriteLine($"Overdraft Limit: {OverdraftLimit}");
+    }
+}
+#endregion
+
+#region Customer
+class Customer
+{
+    private static int counter = 1;
+
+    public int CustomerID { get; }
+    public string FullName { get; set; }
+    public string NationalID { get; set; }
+    public DateTime DateOfBirth { get; set; }
+
+    public List<BankAccount> Accounts { get; } = new List<BankAccount>();
+
+    public Customer(string name, string nid, DateTime dob)
+    {
+        CustomerID = counter++;
+        FullName = name;
+        NationalID = nid;
+        DateOfBirth = dob;
+    }
+
+    public decimal TotalBalance()
+    {
+        return Accounts.Sum(a => a.Balance);
+    }
+
+    public bool CanBeRemoved()
+    {
+        return Accounts.All(a => a.Balance == 0);
+    }
+}
+#endregion
+
+#region Bank
+class Bank
+{
+    public string Name { get; }
+    public string BranchCode { get; }
+
+    public List<Customer> Customers { get; } = new List<Customer>();
+
+    public Bank(string name, string code)
+    {
+        Name = name;
+        BranchCode = code;
+    }
+
+    public void AddCustomer(Customer c)
+    {
+        Customers.Add(c);
+    }
+
+    public void RemoveCustomer(Customer c)
+    {
+        if (c.CanBeRemoved())
+            Customers.Remove(c);
+    }
+
+    public Customer SearchByNationalID(string nid)
+    {
+        return Customers.FirstOrDefault(c => c.NationalID == nid);
+    }
+
+    public List<Customer> SearchByName(string name)
+    {
+        return Customers.Where(c => c.FullName.Contains(name)).ToList();
+    }
+
+    public void BankReport()
+    {
+        Console.WriteLine($"Bank: {Name} | Branch: {BranchCode}");
+        foreach (var c in Customers)
+        {
+            Console.WriteLine($"Customer: {c.FullName} | Total Balance: {c.TotalBalance()}");
+            foreach (var acc in c.Accounts)
+            {
+                acc.ShowAccountDetails();
+                Console.WriteLine("---------------------");
+            }
+        }
+    }
+}
+#endregion
+
+#region Main
+class Program
+{
+    static void Main()
+    {
+        Bank bank = new Bank("National Bank", "BR001");
+
+        Customer c1 = new Customer("Basel Mohamed", "12345678901234", new DateTime(2000, 5, 10));
+        bank.AddCustomer(c1);
+
+        SavingsAccount sa = new SavingsAccount(5000, 5);
+        CurrentAccount ca = new CurrentAccount(3000, 2000);
+
+        c1.Accounts.Add(sa);
+        c1.Accounts.Add(ca);
+
+        sa.Deposit(1000);
+        sa.Withdraw(500);
+        ca.Transfer(sa, 1000);
+
+        bank.BankReport();
+
+        Console.WriteLine("Transactions History:");
+        sa.ShowTransactions();
+    }
+}
+#endregion
